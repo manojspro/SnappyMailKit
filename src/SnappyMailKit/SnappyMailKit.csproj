@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <PackageId>SnappyMailKit</PackageId>
+    <Description>Snappy, lightweight, Native AOT email kit for .NET — the modern FluentEmail alternative with 1-line DI, safe Dev/Test inbox capture, AI-agent recipient guardrails, retries, OpenTelemetry metrics, and pluggable MailKit 5 SMTP &amp; zero-SDK HTTP senders.</Description>
+    <PackageTags>email;mailkit;fluentemail-alternative;smtp;resend;postmark;native-aot;opentelemetry;dotnet;ai-safety</PackageTags>
+
+    <!-- Native AOT & Trimming -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+
+    <!-- Packaging & Documentation -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SnappyMailKit.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+</Project>

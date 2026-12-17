@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SnappyMailKit/SnappyMailKit.csproj" />
+    <Project Path="src/SnappyMailKit.MailKit/SnappyMailKit.MailKit.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SnappyMailKit.Tests/SnappyMailKit.Tests.csproj" />
+  </Folder>
+</Solution>
