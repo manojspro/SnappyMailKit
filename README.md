@@ -72,4 +72,5 @@ MailKit is widely considered the gold standard for SMTP in .NET, yet sending a t
 | :--- | :--- | :--- |
 | **`SnappyMailKit`** | Only 4 `Microsoft.Extensions.*` abstractions (`0` 3rd-party) | Core fluent builder, validation, sanitization, AI-era sandbox, `InMemoryMailCapture`, retries, failover, Resend/Postmark HTTP senders, token templates, OpenTelemetry metrics |
 | **`SnappyMailKit.MailKit`** | `SnappyMailKit` + `MailKit` (`>= 5.1.0`) | Thin SMTP transport adapter with STARTTLS/SSL, timeouts, safe per-send `SmtpClient` lifecycle, and optional OAuth2/XOAUTH2 token hooks |
+
 ---
