@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-aot:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 and .NET 10 SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Check installed .NET SDKs
+        run: dotnet --list-sdks
+
+      - name: Restore solution
+        run: dotnet restore SnappyMailKit.slnx
+
+      - name: Build solution (Release)
+        run: dotnet build SnappyMailKit.slnx -c Release --no-restore
+
+      - name: Run unit and integration tests (net8.0 & net10.0)
+        run: dotnet test tests/SnappyMailKit.Tests/SnappyMailKit.Tests.csproj -c Release --no-build --verbosity normal
+
+      - name: Install Native AOT prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+
+      - name: Native AOT publish smoke test
+        run: dotnet publish samples/SnappyMailKit.SampleApi/SnappyMailKit.SampleApi.csproj -c Release -o ./dist/sample-aot
+
+      - name: Verify NuGet pack (dry run)
+        run: |
+          dotnet pack src/SnappyMailKit/SnappyMailKit.csproj -c Release --no-build -o ./dist/nuget
+          dotnet pack src/SnappyMailKit.MailKit/SnappyMailKit.MailKit.csproj -c Release --no-build -o ./dist/nuget
+          ls -lh ./dist/nuget

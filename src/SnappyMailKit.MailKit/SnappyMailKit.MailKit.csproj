@@ -1,33 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <PackageId>SnappyMailKit.MailKit</PackageId>
-    <Description>MailKit 5.1+ SMTP transport adapter for SnappyMailKit — 1-line DI setup with STARTTLS/SSL, timeouts, safe SmtpClient lifecycle, optional OAuth2/XOAUTH2 token hooks, and Native AOT compatibility.</Description>
+    <PropertyGroup>
+        <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+        <PackageId>SnappyMailKit.MailKit</PackageId>
+        <Description>MailKit 5.1+ SMTP transport adapter for SnappyMailKit - 1-line DI setup with STARTTLS/SSL, timeouts, safe SmtpClient lifecycle, optional OAuth2/XOAUTH2 token hooks, and Native AOT compatibility.</Description>
+        <PackageIcon>icon.png</PackageIcon>
     <PackageTags>email;mailkit;smtp;snappymailkit;fluentemail-alternative;native-aot;dotnet</PackageTags>
 
-    <!-- Native AOT & Trimming -->
-    <IsAotCompatible>true</IsAotCompatible>
-    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+        <!-- Native AOT & Trimming -->
+        <IsAotCompatible>true</IsAotCompatible>
+        <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
 
-    <!-- Packaging & Documentation -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <EnablePackageValidation>true</EnablePackageValidation>
-  </PropertyGroup>
+        <!-- Packaging & Documentation -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+        <EnablePackageValidation>true</EnablePackageValidation>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="SnappyMailKit.Tests" />
-  </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="SnappyMailKit.Tests" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
+    <ItemGroup>
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\assets\icon.png" Pack="true" PackagePath="\" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\SnappyMailKit\SnappyMailKit.csproj" />
-    <PackageReference Include="MailKit" />
-  </ItemGroup>
-
+    <ItemGroup>
+        <ProjectReference Include="..\SnappyMailKit\SnappyMailKit.csproj" />
+        <PackageReference Include="MailKit" />
+    </ItemGroup>
 </Project>
