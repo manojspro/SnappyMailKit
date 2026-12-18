@@ -7,7 +7,7 @@
 [![CI](https://github.com/manojspro/SnappyMailKit/actions/workflows/ci.yml/badge.svg)](https://github.com/manojspro/SnappyMailKit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-**Docs & Guides:** [https://mprifact-hub.pages.dev/nuget/snappy-mail-kit](https://mprifact-hub.pages.dev/nuget/snappy-mail-kit) · **GitHub:** [manojspro/SnappyMailKit](https://github.com/manojspro/SnappyMailKit)
+**Docs & Guides:** [https://mprifact-hub.pages.dev/nuget/snappy-mailkit](https://mprifact-hub.pages.dev/nuget/snappy-mailkit) · **GitHub:** [manojspro/SnappyMailKit](https://github.com/manojspro/SnappyMailKit)
 
 ---
 
