@@ -82,7 +82,7 @@ public sealed record class SnappyMailAddress
     }
 
     /// <summary>
-    /// Formats the address for display or HTTP API headers (for example, <c>Aarav &lt;aarav@example.com&gt;</c>).
+    /// Formats the address for display or HTTP API headers (for example, <c>Manoj &lt;manoj@example.com&gt;</c>).
     /// </summary>
     /// <returns>The formatted address string.</returns>
     public string ToFormattedString()
