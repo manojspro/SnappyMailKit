@@ -74,3 +74,192 @@ MailKit is widely considered the gold standard for SMTP in .NET, yet sending a t
 | **`SnappyMailKit.MailKit`** | `SnappyMailKit` + `MailKit` (`>= 5.1.0`) | Thin SMTP transport adapter with STARTTLS/SSL, timeouts, safe per-send `SmtpClient` lifecycle, and optional OAuth2/XOAUTH2 token hooks |
 
 ---
+
+## Quick Start
+
+### 1. Development & xUnit Testing (Zero Accidental Real Emails)
+
+Works even in bare `new ServiceCollection()` tests without needing `AddLogging()`:
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using SnappyMailKit.Abstractions;
+using SnappyMailKit.Models;
+
+builder.Services
+    .AddSnappyMailKit(o =>
+    {
+        o.DefaultFrom = new SnappyMailAddress("noreply@myapp.com", "MyApp");
+    })
+    .UseInMemoryCapture();
+```
+
+Send using the immutable fluent API (both `HtmlTemplate` and `TextTemplate` ship built in; `HtmlTemplate` HTML-encodes values to guard against markup injection):
+
+```csharp
+SnappyMailResult result = await mail
+    .To("user@example.com", "Aarav")
+    .Cc("ops@example.com")
+    .ReplyTo("support@myapp.com")
+    .Subject("Welcome!")
+    .HtmlTemplate(
+        "<h1>Hi {{Name}}</h1>",
+        new Dictionary<string, string?> { ["Name"] = "Aarav" })
+    .TextTemplate(
+        "Hi {{Name}}",
+        new Dictionary<string, string?> { ["Name"] = "Aarav" })
+    .Header("X-Tenant-Id", "t_123")
+    .Tag("onboarding")
+    .Attach("invoice.pdf", pdfBytes, "application/pdf")
+    .SendAsync(ct);
+
+if (!result.IsSuccess)
+{
+    logger.LogWarning("Mail failed ({Kind}): {Message}", result.Error?.Kind, result.Error?.Message);
+}
+```
+
+Or throw `SnappyMailSendException` on failure:
+
+```csharp
+await mail
+    .To("user@example.com")
+    .Subject("Your OTP")
+    .Text("Your code is 482910")
+    .SendOrThrowAsync(ct);
+```
+
+Assert sent emails in xUnit with no Docker or mocks:
+
+```csharp
+var capture = sp.GetRequiredService<ISnappyMailCapture>();
+var sent = capture.FindByRecipient("user@example.com");
+
+Assert.Single(sent);
+Assert.Equal("Welcome!", capture.Last?.Message.Subject);
+```
+
+---
+
+### 2. Production Setup with Automatic Failover & AI-Era Guardrails
+
+Senders execute in **registration order**. If the primary provider returns a permanent failure or exhausts transient retries/timeouts, SnappyMailKit tries the next registered sender (caller `CancellationToken` aborts immediately without retrying or failing over):
+
+```csharp
+using SnappyMailKit.MailKit;
+using SnappyMailKit.Models;
+
+builder.Services
+    .AddSnappyMailKit(o =>
+    {
+        o.DefaultFrom = new SnappyMailAddress("noreply@mycompany.com", "MyApp");
+        o.Timeout = TimeSpan.FromSeconds(15);
+        o.MaxAttachmentBytes = 25 * 1024 * 1024;
+        o.Retry.MaxRetries = 2;
+
+        // Staging / AI-agent sandbox: allow internal domains; redirect external recipients safely.
+        // Leave RedirectAllTo null to block unauthorized recipients instead (SandboxBlocked).
+        o.Sandbox.AllowedRecipientDomains.Add("mycompany.com");
+        o.Sandbox.AllowedRecipientDomains.Add("*.staging.mycompany.com");
+        o.Sandbox.RedirectAllTo = new SnappyMailAddress("qa-inbox@mycompany.com", "QA Sandbox");
+    })
+    .UseResend(o => o.ApiKey = builder.Configuration["Resend:ApiKey"]!)
+    .UsePostmark(o =>
+    {
+        o.ServerToken = builder.Configuration["Postmark:ServerToken"]!;
+        o.MessageStream = "outbound";
+    })
+    .UseMailKitSmtp(o =>
+    {
+        o.Host = "smtp.office365.com";
+        o.Port = 587;
+        o.Security = MailKitSmtpSecurity.StartTls;
+        o.Username = builder.Configuration["Smtp:User"];
+        o.Password = builder.Configuration["Smtp:Password"];
+        // Optional OAuth2 / XOAUTH2 token hook:
+        // o.OAuth2AccessTokenFactory = async ct => await tokenService.GetTokenAsync(ct);
+    });
+```
+
+When the sandbox redirects a message, `To` is rewritten to `RedirectAllTo`, `Cc`/`Bcc` are cleared, and the original recipients are preserved in the `X-SnappyMail-Original-Recipients` header (configurable).
+
+---
+
+### 3. Inline Images (CID) & File Attachments
+
+```csharp
+var logo = await SnappyMailAttachment.FromFileAsync(
+    "logo.png",
+    contentId: "brand-logo",
+    cancellationToken: ct);
+
+await mail
+    .To("user@example.com")
+    .Subject("Monthly Report")
+    .Html("""<img src="cid:brand-logo" alt="Logo" /><p>Report attached.</p>""")
+    .Attach(logo)
+    .Attach("report.csv", csvBytes, "text/csv")
+    .SendAsync(ct);
+```
+
+---
+
+## Configuration Reference
+
+| Options Class | Key Properties | Default |
+| :--- | :--- | :--- |
+| **`SnappyMailOptions`** | `DefaultFrom`, `DefaultReplyTo`, `Timeout`, `MaxAttachmentBytes` | `Timeout = 15s`, `MaxAttachmentBytes = 25 MiB` |
+| **`SnappyMailRetryOptions`** | `MaxRetries`, `BaseDelay`, `MaxDelay`, `UseJitter` | `2`, `250ms`, `5s`, `true` (equal jitter) |
+| **`SnappyMailSandboxOptions`** | `AllowedRecipientDomains`, `RedirectAllTo`, `OriginalRecipientsHeaderName` | Disabled; header = `X-SnappyMail-Original-Recipients` |
+| **`SnappyMailCaptureOptions`** | `MaxCapturedMessages`, `ProviderName` | `1000`, `"InMemoryCapture"` |
+| **`ResendOptions`** | `ApiKey`, `BaseUrl`, `ProviderName` | `https://api.resend.com/`, `"Resend"` |
+| **`PostmarkOptions`** | `ServerToken`, `MessageStream`, `BaseUrl`, `ProviderName` | `https://api.postmarkapp.com/`, `"outbound"`, `"Postmark"` |
+| **`MailKitSmtpOptions`** | `Host`, `Port`, `Security`, `Username`, `Password`, `OAuth2AccessTokenFactory`, `SocketTimeout`, `CheckCertificateRevocation`, `LocalDomain`, `ProviderName` | Port `587`, `StartTlsWhenAvailable`, `SocketTimeout = 15s`, revocation check `true`, `"MailKitSmtp"` |
+
+---
+
+## OpenTelemetry & .NET Aspire Metrics
+
+Subscribe to `SnappyMailDiagnostics.MeterName` (`"SnappyMailKit"`):
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics.AddMeter(SnappyMailDiagnostics.MeterName));
+```
+
+| Instrument | Type | Tags | Description |
+| :--- | :--- | :--- | :--- |
+| `snappymailkit.emails.sent` | Counter | `provider`, `redirected` | Emails accepted for delivery |
+| `snappymailkit.emails.failed` | Counter | `provider`, `error.kind` | Final failed sends |
+| `snappymailkit.emails.retried` | Counter | `provider`, `error.kind` | Retry attempts scheduled |
+| `snappymailkit.emails.blocked` | Counter | `reason` | Blocked by AI-era sandbox |
+| `snappymailkit.emails.sandboxed` | Counter | `provider` | Redirected to `RedirectAllTo` |
+| `snappymailkit.emails.failover` | Counter | `from.provider`, `to.provider` | Primary → fallback switches |
+| `snappymailkit.send.duration` | Histogram (`ms`) | `provider`, `outcome` | End-to-end send duration |
+
+---
+
+## Extensibility & Ecosystem Roadmap
+
+`SnappyMailKit` Core stays lightweight via **3 extension sockets** so new adapters can be added without breaking `v1.0.0` callers:
+
+- **`ISnappyMailSender`** — register any transport (AWS SES, SendGrid, Brevo, Azure Communication Services, Microsoft Graph, `.eml` drop folder) via `.AddSender<TSender>()`.
+- **`ISnappyMailTemplateRenderer`** — swap the built-in `{{Token}}` renderer for Razor, Liquid, or MJML via `.UseTemplateRenderer<TRenderer>()`.
+- **`ISnappyMailInterceptor`** — hook `OnSendingAsync` / `OnSentAsync` via `.AddInterceptor<TInterceptor>()` for audit logging, PII redaction, per-tenant quotas, or background queuing.
+
+### Open-Core Roadmap
+
+- **Free & MIT:** `SnappyMailKit` Core, `SnappyMailKit.MailKit`, built-in Resend/Postmark HTTP senders, `InMemoryMailCapture`, AI-era domain allowlist/redirect sandbox, OpenTelemetry metrics, and planned community adapters (such as `SnappyMailKit.Razor`, `SnappyMailKit.SendGrid`, `SnappyMailKit.Ses`, and `SnappyMailKit.SnapLiteJob`).
+- **Planned optional Pro add-ons (separate packages):** embedded ASP.NET Core visual dev inbox (`SnappyMailKit.DevInbox`), EF Core/SQL transactional outbox with dead-letter replay (`SnappyMailKit.Outbox`), enterprise AI PII/secret leak detection + quotas + weighted cost routing (`SnappyMailKit.GuardPro`), and dark-mode-ready responsive templates (`SnappyMailKit.Templates.Pro`).
+
+---
+
+## Verification & Architecture
+
+- **Tests:** `100` passing test executions (`0` failed, `0` skipped) across `net8.0` and `net10.0`, including deterministic `FakeTimeProvider` retry/timeout tests and a loopback fake SMTP server.
+- **Native AOT check:** `samples/SnappyMailKit.SampleApi` publishes cleanly with `PublishAot=true` and `JsonSerializerIsReflectionEnabledByDefault=false`.
+- **Architecture Decision Records:** See [`docs/ARCHITECTURE_DECISIONS.md`](./docs/ARCHITECTURE_DECISIONS.md) for all 11 documented trade-offs (ADR-001 through ADR-011).
+
+## License
+
+MIT © [Manoj (`manojspro`)](./LICENSE) · More packages at [mprifact-hub.pages.dev](https://mprifact-hub.pages.dev)
