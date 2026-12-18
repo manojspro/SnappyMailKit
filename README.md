@@ -11,6 +11,14 @@
 
 ---
 
+## Install
+
+```bash
+dotnet add package SnappyMailKit
+```
+
+---
+
 ## Why SnappyMailKit?
 
 MailKit is widely considered the gold standard for SMTP in .NET, yet sending a transactional email cleanly usually means repeating ~25+ lines of `MimeMessage`, `BodyBuilder`, DI setup, retries, timeouts, and test mocks. Meanwhile, `FluentEmail` has not published a NuGet update since March 2022 (`v3.0.2`, targeting `.NET Standard 2.0`), and packages such as `FluentEmail.Postmark` were deprecated back in 2020.
@@ -64,10 +72,4 @@ MailKit is widely considered the gold standard for SMTP in .NET, yet sending a t
 | :--- | :--- | :--- |
 | **`SnappyMailKit`** | Only 4 `Microsoft.Extensions.*` abstractions (`0` 3rd-party) | Core fluent builder, validation, sanitization, AI-era sandbox, `InMemoryMailCapture`, retries, failover, Resend/Postmark HTTP senders, token templates, OpenTelemetry metrics |
 | **`SnappyMailKit.MailKit`** | `SnappyMailKit` + `MailKit` (`>= 5.1.0`) | Thin SMTP transport adapter with STARTTLS/SSL, timeouts, safe per-send `SmtpClient` lifecycle, and optional OAuth2/XOAUTH2 token hooks |
-
 ---
-
-## Install
-
-```bash
-dotnet add package SnappyMailKit
